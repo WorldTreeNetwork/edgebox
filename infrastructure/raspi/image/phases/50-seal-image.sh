@@ -10,7 +10,9 @@ load_attach
 root_mount=$IMAGE_ROOT_MOUNT
 [[ -n "$root_mount" && -d "$root_mount" ]] || die "root mount is not recorded"
 rm -f "$root_mount/etc/ssh/ssh_host_"* "$root_mount/etc/machine-id"
-: > "$root_mount/etc/machine-id"
+# Match the stock image. "uninitialized" makes the next boot a first boot, so
+# systemd commits a new machine ID. An empty file would not.
+printf 'uninitialized\n' > "$root_mount/etc/machine-id"
 rm -rf "$root_mount/var/lib/systemd/random-seed" "$root_mount/var/cache/apt/archives/"*.deb
 find "$root_mount/var/log" -type f -exec truncate -s 0 {} +
 sync

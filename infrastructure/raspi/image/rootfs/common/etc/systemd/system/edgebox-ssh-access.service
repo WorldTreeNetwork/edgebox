@@ -1,0 +1,16 @@
+[Unit]
+Description=Edgebox SSH login and host keys
+DefaultDependencies=no
+After=local-fs.target systemd-sysusers.service
+Before=ssh.service sshswitch.service
+ConditionPathExists=/etc/ssh/sshd_config
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/edgebox-ssh-access
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

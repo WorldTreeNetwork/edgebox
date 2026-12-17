@@ -22,13 +22,46 @@ defaults and a test-only SSH key.
 
 ## Configure
 
+`build-image` loads `config/defaults.env` first, then the file passed to
+`--config`. The site file overrides one key at a time. Unknown keys are
+rejected, so do not put passwords, tokens, or private keys in it.
+
 ```sh
 cp infrastructure/raspi/image/config/site.example.env \
   infrastructure/raspi/image/config/site.env
 ```
 
-Set a real SSH public key. Keep secrets out of this file and out of Git. A
-router-side DHCP reservation is the preferred stable-address strategy.
+`config/site.env` is a local file. Do not commit it. The defaults below are
+what a login image should start from. `mjolnir.toml` repeats the same hostname
+and user for an unattended guest build, but its SSH key is a committed test
+key with no private half. The image Forgejo publishes is built that way, so it
+is not a login image. A machine you will SSH into needs your own public key in
+the site file.
+
+| Variable | Default | What it sets |
+|---|---|---|
+| `EDGEBOX_HOSTNAME` | `edgebox` | Written into `/etc/hostname` and `/etc/hosts` while the image is built, so the first DHCP lease already uses it. First boot also tells NetworkManager to send this name. |
+| `EDGEBOX_USER` | `edgebox` | Account created on first boot, in group `sudo`, with passwordless sudo. SSH only. |
+| `EDGEBOX_SSH_PUBLIC_KEY` | empty, and the build fails closed | One OpenSSH public-key line, written to that user's `authorized_keys`. `REPLACE_ME` is rejected. |
+| `EDGEBOX_TIMEZONE` | `Etc/UTC` | `/etc/localtime`. The example file uses `America/Los_Angeles`. |
+| `EDGEBOX_LOCALE` | `en_US.UTF-8` | Generated and set as `LANG`. |
+| `EDGEBOX_KEYMAP` | `us` | Recorded for the console keymap. |
+| `EDGEBOX_LAN_INTERFACE` | `eth0` | Interface NetworkManager must already have a connection for. |
+| `EDGEBOX_NETWORK_MODE` | `dhcp` | `dhcp` or `static`. A router reservation is the stable-address setup. |
+| `EDGEBOX_LAN_ADDRESS` | empty | Required for `static`, with prefix, such as `192.168.0.90/24`. |
+| `EDGEBOX_LAN_GATEWAY` | empty | Required for `static`. |
+| `EDGEBOX_LAN_DNS` | empty | Required for `static`. |
+| `EDGEBOX_LOCAL_DOMAIN` | `local` | Local domain passed through to the provisioner. |
+| `EDGEBOX_PROFILES` | `core,apps` | Comma-separated. `core` and `apps` are usable. `pxe` stays gated until a pinned iPXE binary is added. |
+| `EDGEBOX_DATA_MOUNT` | `/Media` | Mount point for an existing data filesystem. The provisioner never formats disks. |
+| `EDGEBOX_DATA_UUID` | empty | Optional UUID of that filesystem. |
+| `EDGEBOX_PXE_MODE` | `disabled` | `disabled`, `tftp-only`, `proxy`, or `authoritative`. |
+| `EDGEBOX_PXE_DHCP_START`, `EDGEBOX_PXE_DHCP_END`, `EDGEBOX_PXE_NETMASK`, `EDGEBOX_PXE_GATEWAY`, `EDGEBOX_PXE_DNS` | empty | Required together when `EDGEBOX_PXE_MODE=authoritative`. |
+| `EDGEBOX_ACKNOWLEDGE_DHCP_SERVER` | unset | Must be `true` before an authoritative DHCP server is baked in. |
+
+`EDGEBOX_SSH_PUBLIC_KEY` holds one line. To install a second key, add it in
+`identity.sh` or replace this value before building. Password login and root
+SSH are turned off on first boot.
 
 ## Build
 
@@ -37,8 +70,27 @@ sudo infrastructure/raspi/image/bin/build-image \
   --config infrastructure/raspi/image/config/site.env
 ```
 
-Artifacts are written to `dist/raspi/`. Use Raspberry Pi Imager's **Use
-Custom** option to flash the resulting `.img.xz` file.
+`--profile NAME` appends a profile without editing the site file. `--cache-dir`
+chooses where the pinned Raspberry Pi OS Lite archive is stored. The default
+cache is `$XDG_CACHE_HOME/edgebox/raspi` or `~/.cache/edgebox/raspi`.
+
+Artifacts are written to `dist/raspi/`. The file is
+`edgebox-<base release>-arm64.img.xz` plus `.sha256` and `.manifest`. Flash it
+with Raspberry Pi Imager's **Use Custom** option, or write the decompressed
+image to the card:
+
+```sh
+xz -dk -c dist/raspi/edgebox-2026-09-15-arm64.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+Check `lsblk` and use the USB microSD, not an internal disk. The image root
+partition is a few gigabytes. The base image's `resize` flag in `cmdline.txt`
+grows it to the card on first boot.
+
+When `config/site.env` is absent, `bin/mjolnir-build` writes a temporary site
+file from the environment. An empty `EDGEBOX_SSH_PUBLIC_KEY` is filled with
+the test key. That is the Forgejo path. Pass a real site file for a login
+image.
 
 Forgejo publishes that image through the blob door. The bytes are
 addressed by Blake3. The download host only streams the hashes named
@@ -63,6 +115,19 @@ infrastructure/raspi/image/bin/build-image \
 ```
 
 ## First boot
+
+`edgebox-ssh-access.service` runs from sysinit, before `sshd`. The image seal
+deletes SSH host keys. Without keys, `sshd -t` exits 255 and the stock unit
+does not restart it, so port 22 stays closed. The early unit creates the user,
+writes `authorized_keys`, generates host keys, and only then lets `sshd`
+start. It does not wait for `network-online`.
+
+It is the only host-key generator. The seal writes `uninitialized` to
+`/etc/machine-id`, as the stock image does, so the first boot is a systemd
+first boot and a new machine ID is committed. That would also start the stock
+`regenerate_ssh_host_keys.service` and `sshd-keygen.service`, so the build
+masks both. It also masks `systemd-firstboot.service`, which would otherwise
+wait at the console for a locale, keymap, and root password.
 
 The image runs `edgebox-first-boot.service` after networking becomes ready.
 Each step has its own completion marker, so a failed boot can resume safely.

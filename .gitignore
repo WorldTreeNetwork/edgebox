@@ -28,3 +28,6 @@ storybook-static
 /dist/
 # SQLite
 *.db
+
+# Local Pi image site config (holds the login key)
+infrastructure/raspi/image/config/site.env
