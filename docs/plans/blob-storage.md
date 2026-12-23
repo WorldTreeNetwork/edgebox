@@ -8,6 +8,9 @@ deployment details or pretending File Browser is delegated user storage.
 
 ## Discovery gate
 
+[Blob Door contract and qualification evidence](blob-door-contract.md) records
+the tested upstream boundaries and the outstanding Pi measurements.
+
 Before code, inspect the current Mjolnir/Blob Door repository and document its
 actual APIs, identity model, object naming, integrity guarantees, sync/conflict
 semantics, encryption, quotas, deletion behavior, and minimum Pi resources. If
