@@ -49,6 +49,12 @@ https://downloads.vm.worldtree.network/edgebox/latest.img.xz
 https://downloads.vm.worldtree.network/edgebox/latest
 ```
 
+The compatibility service runs `serve/image-http` from
+`/usr/local/libexec/edgebox-image-http` on the download host. Install it
+alongside `serve/edgebox-image-http.service` independently of Mjolnir
+release switches. Keep the pointer directory writable by the service user.
+Check the public URL, byte length and SHA-256 after restarting the unit.
+
 Profiles may be selected in `site.env` or appended on the command line. `core`
 and `apps` are usable. The `pxe` profile is deliberately gated until a pinned,
 checksummed custom iPXE binary and boot payload are added.

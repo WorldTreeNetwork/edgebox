@@ -41,7 +41,7 @@ def token() -> str:
 
 
 def stream_blob(handler: BaseHTTPRequestHandler, blob_hash: str, filename: str, content_type: str) -> None:
-    req = Request(f"{DOOR}/storage/blob/b3/{blob_hash}", method="GET")
+    req = Request(f"{DOOR}/storage/blob/b3/{blob_hash}", method=handler.command)
     try:
         upstream = urlopen(req, timeout=120)
     except HTTPError as exc:

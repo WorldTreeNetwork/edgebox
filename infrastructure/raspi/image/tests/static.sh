@@ -60,3 +60,5 @@ fi
 "$IMAGE_DIR/tests/portable-package.sh"
 
 printf 'static image-builder tests passed\n'
+
+python3 "$SCRIPT_DIR/download.py"

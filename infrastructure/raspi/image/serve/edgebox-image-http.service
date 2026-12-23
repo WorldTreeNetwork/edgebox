@@ -7,13 +7,13 @@ Wants=network-online.target
 Type=simple
 User=mjolnir
 Group=mjolnir
-ExecStart=/usr/bin/python3 /opt/mjolnir/bin/edgebox-image-http
+ExecStart=/usr/bin/python3 /usr/local/libexec/edgebox-image-http
 Restart=on-failure
 RestartSec=2
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/mjolnir
+ReadWritePaths=/var/lib/mjolnir/edgebox-image
 PrivateTmp=true
 
 [Install]
