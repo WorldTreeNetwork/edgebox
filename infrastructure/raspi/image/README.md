@@ -69,3 +69,18 @@ Each step has its own completion marker, so a failed boot can resume safely.
 The overall completion marker is written only after validation passes. Logs are
 available through `journalctl -u edgebox-first-boot` and at
 `/var/log/edgebox/first-boot.log`.
+
+## Qualify the signing handoff
+
+The manual `.forgejo/workflows/raspi-handoff.yml` workflow transfers a
+640 MiB synthetic fixture, checksum and manifest between separate runner
+jobs. It uses no signing key or site configuration. The verification job
+does no checkout and executes no artifact. A passing run establishes that
+the runner can carry this payload size. It does not establish that the two
+jobs have separate trust boundaries. Check runner isolation and ensure the
+publisher uses a trusted binary before provisioning any signing credential.
+
+The package phase writes a basename in the checksum file. After moving all
+three files together, verify the downloaded image from their new directory
+using `sha256sum --check IMAGE.img.xz.sha256` with the actual filename.
+The production workflow still uses the legacy publisher during qualification.

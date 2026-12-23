@@ -9,6 +9,7 @@ mkdir -p "$OUTPUT_DIR"
 raw_image=$(<"$WORK_DIR/work-image.path")
 output_image=$OUTPUT_DIR/edgebox-${BASE_IMAGE_RELEASE}-${BASE_IMAGE_ARCH}.img.xz
 xz --threads=0 --compress --stdout "$raw_image" > "$output_image"
-sha256sum "$output_image" > "$output_image.sha256"
+# The signing job and end users verify the files in different directories.
+(cd "$OUTPUT_DIR" && sha256sum -- "${output_image##*/}") > "$output_image.sha256"
 write_manifest "$output_image.manifest" "$output_image"
 printf '%s\n' "$output_image" > "$WORK_DIR/output-image.path"

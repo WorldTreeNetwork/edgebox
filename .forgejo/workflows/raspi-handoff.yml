@@ -1,0 +1,40 @@
+name: Raspberry Pi signing handoff test
+
+# Manual transport qualification only. Neither job receives release credentials.
+on:
+  workflow_dispatch:
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Make an incompressible image-sized fixture
+        run: |
+          mkdir bundle
+          cd bundle
+          dd if=/dev/urandom of=fixture.img.xz bs=1M count=640 status=none
+          sha256sum fixture.img.xz > fixture.img.xz.sha256
+          printf 'image_sha256=%s\n' "$(cut -d' ' -f1 fixture.img.xz.sha256)" > fixture.img.xz.manifest
+      - uses: https://data.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e
+        with:
+          name: signing-handoff
+          path: bundle/
+          if-no-files-found: error
+          compression-level: '0'
+          retention-days: '1'
+  verify:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: https://data.forgejo.org/forgejo/download-artifact@d8d0a99033603453ad2255e58720b460a0555e1e
+        with:
+          name: signing-handoff
+          path: received
+      - name: Verify the three files without running build code
+        run: |
+          set -eu
+          cd received
+          test "$(wc -c < fixture.img.xz)" -eq 671088640
+          actual=$(sha256sum fixture.img.xz)
+          test "$actual" = "$(cat fixture.img.xz.sha256)"
+          test "image_sha256=${actual%% *}" = "$(cat fixture.img.xz.manifest)"

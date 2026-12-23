@@ -57,4 +57,6 @@ if "$IMAGE_DIR/bin/build-image" --config "$unsafe_config" --dry-run >/dev/null 2
   exit 1
 fi
 
+"$IMAGE_DIR/tests/portable-package.sh"
+
 printf 'static image-builder tests passed\n'
