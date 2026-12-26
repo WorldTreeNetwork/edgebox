@@ -73,3 +73,22 @@ Keep storage credentials out of the image, application routes and guests.
 - [CLI and state directory](https://github.com/WorldTreeNetwork/mjolnir/blob/e983365a/native/mjolnir_blob_cli/README.md)
 - [Local and Linux qualification](https://github.com/WorldTreeNetwork/mjolnir/blob/e983365a/openspec/changes/add-verified-blob-downloads/evidence/linux-client.md)
 - [Recrypt proof windows](https://github.com/identikey/recrypt/blob/d9e288d/crates/recrypt-core/src/hybrid/proof.rs)
+
+## Signed release rehearsal
+
+The `[publish.edgebox]` target expects exactly one image, portable checksum
+and manifest produced by the image build. The isolated signing job must use
+a trusted copy of the target configuration and accept only those three
+artifacts from the builder. Never take a signer or service URL from a build.
+
+```sh
+mj publish plan edgebox --offline --non-interactive \
+  -i "file:$CI_SIGNER_PATH" --namespace "$OWNER_NAMESPACE" \
+  --authority "$AUTHORITY_RECORD" --version "$VERSION" \
+  --build "$BUILD" --commit "$COMMIT"
+```
+
+Use a disposable identity for rehearsal. The plan signs locally. It cannot
+move the public head. A production owner has yet to be provisioned. Follow
+the [operator runbook](https://github.com/WorldTreeNetwork/mjolnir/blob/main/docs/runbooks/blob-production.md)
+before enabling the signing job.

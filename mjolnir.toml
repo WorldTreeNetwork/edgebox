@@ -31,3 +31,13 @@ EDGEBOX_PROFILES = "core,apps"
 EDGEBOX_DATA_MOUNT = "/Media"
 EDGEBOX_PXE_MODE = "disabled"
 EDGEBOX_SSH_PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEdgeboxTestOnlyNotARealLoginKey edgebox-test"
+
+# Keep the namespace, authority, signer and origins in trusted job settings.
+# Exactly one image bundle must be present for a named plan.
+[publish.edgebox]
+name = "edgebox-image"
+
+[publish.edgebox.artifacts]
+image = "dist/raspi/*.img.xz"
+checksum = "dist/raspi/*.img.xz.sha256"
+manifest = "dist/raspi/*.img.xz.manifest"
