@@ -20,7 +20,20 @@ image=edgebox-fixture-arm64.img.xz
 sha256sum --check "$image.sha256"
 grep -Fxq "image=$image" "$image.manifest"
 grep -Fxq "image_sha256=$(awk '{print $1}' "$image.sha256")" "$image.manifest"
+grep -Fxq 'ssh_enrollment=embedded' "$image.manifest"
+# Nothing should reach even a local fixture when enrollment is private.
+mkdir fake
+printf '#!/bin/sh\ntouch sent\nexit 1\n' > fake/curl
+chmod +x fake/curl
+if PATH="$PWD/fake:$PATH" "$IMAGE_DIR/bin/publish-blob" "$image" 2>refusal; then exit 1; fi
+grep -q 'boot-time owner enrollment' refusal
+test ! -e sent
+sed 's/ssh_enrollment=embedded/ssh_enrollment=boot/' "$image.manifest" > public
+mv public "$image.manifest"
 printf 'damaged' >> "$image"
+if PATH="$PWD/fake:$PATH" "$IMAGE_DIR/bin/publish-blob" "$image" 2>refusal; then exit 1; fi
+grep -q 'boot-time owner enrollment' refusal
+test ! -e sent
 if sha256sum --check "$image.sha256" >/dev/null 2>&1; then
   printf 'damaged artifact passed verification\n' >&2
   exit 1

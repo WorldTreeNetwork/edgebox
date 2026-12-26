@@ -13,7 +13,12 @@ die_missing() {
 }
 [[ -f "$IMAGE" && -f "$SHA_FILE" && -f "$MANIFEST" ]] || die_missing
 
-grep -Fxq 'ssh_enrollment=boot' "$MANIFEST" || {
+# Keep the public enrollment declaration tied to this exact image.
+sha256=$(sha256sum "$IMAGE" | awk '{print $1}')
+[[ "$(awk '{print $1}' "$SHA_FILE")" == "$sha256" &&
+   "$(grep '^image_sha256=' "$MANIFEST")" == "image_sha256=$sha256" &&
+   "$(grep '^image=' "$MANIFEST")" == "image=${IMAGE##*/}" &&
+   "$(grep '^ssh_enrollment=' "$MANIFEST")" == ssh_enrollment=boot ]] || {
   echo 'Only images with boot-time owner enrollment may be published.' >&2
   exit 1
 }
@@ -73,7 +78,6 @@ put_blob() {
 image_hash=$(put_blob "$IMAGE")
 sha_hash=$(put_blob "$SHA_FILE")
 manifest_hash=$(put_blob "$MANIFEST")
-sha256=$(awk '{print $1}' "$SHA_FILE")
 bytes=$(wc -c < "$IMAGE" | tr -d ' ')
 commit=$(git rev-parse HEAD 2>/dev/null || printf unknown)
 
