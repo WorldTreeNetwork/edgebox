@@ -7,7 +7,7 @@ PROJECT_ROOT=$(cd -- "$IMAGE_DIR/../../.." && pwd)
 
 SCRIPT_FILES=()
 while IFS= read -r line; do SCRIPT_FILES+=("$line"); done < <(
-  find "$IMAGE_DIR" -type f \( -name '*.sh' -o -path '*/bin/*' -o -name 'edgebox-first-boot' \) -print | sort
+  find "$IMAGE_DIR" -type f \( -name '*.sh' -o -path '*/bin/*' -o -name 'edgebox-first-boot' -o -name 'edgebox-ssh-access' \) -print | sort
 )
 for script in "${SCRIPT_FILES[@]}"; do
   bash -n "$script"
@@ -25,6 +25,10 @@ grep -q '^BASE_IMAGE_URL=https://downloads.raspberrypi.com/' "$IMAGE_DIR/config/
 grep -Eq '^BASE_IMAGE_SHA256=[0-9a-f]{64}$' "$IMAGE_DIR/config/base-image.lock"
 grep -q 'ConditionPathExists=!/var/lib/edgebox/first-boot.complete' \
   "$IMAGE_DIR/rootfs/common/etc/systemd/system/edgebox-first-boot.service"
+for unit in regenerate_ssh_host_keys.service sshd-keygen.service systemd-firstboot.service; do
+  grep -q "$unit" "$IMAGE_DIR/phases/40-customize-rootfs.sh"
+done
+grep -q '/dev/null' "$IMAGE_DIR/phases/40-customize-rootfs.sh"
 
 if docker info >/dev/null 2>&1; then
   docker compose \

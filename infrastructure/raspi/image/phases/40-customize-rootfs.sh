@@ -21,6 +21,16 @@ for profile in "${profiles[@]}"; do
   rsync -a "$IMAGE_DIR/rootfs/$profile/" "$root_mount/"
 done
 
+# The stock image hostname is raspberrypi. First boot runs only after
+# network-online, so the first DHCP request would keep that name unless it
+# is written here.
+printf '%s\n' "$EDGEBOX_HOSTNAME" > "$root_mount/etc/hostname"
+if [[ -f "$root_mount/etc/hosts" ]] && grep -qE '^127\.0\.1\.1[[:space:]]' "$root_mount/etc/hosts"; then
+  sed -i -E "s/^(127\\.0\\.1\\.1[[:space:]]+).*/\\1${EDGEBOX_HOSTNAME}/" "$root_mount/etc/hosts"
+else
+  printf '127.0.1.1\t%s\n' "$EDGEBOX_HOSTNAME" >> "$root_mount/etc/hosts"
+fi
+
 install -d -m 0700 "$root_mount/etc/edgebox"
 install -m 0600 "$IMAGE_DIR/config/defaults.env" "$root_mount/etc/edgebox/defaults.env"
 install -m 0600 "$CONFIG_FILE" "$root_mount/etc/edgebox/site.env"
@@ -36,3 +46,20 @@ touch "$boot_mount/ssh"
 
 ln -sf /etc/systemd/system/edgebox-first-boot.service \
   "$root_mount/etc/systemd/system/multi-user.target.wants/edgebox-first-boot.service"
+install -d -m 0755 "$root_mount/etc/systemd/system/sysinit.target.wants"
+ln -sf /etc/systemd/system/edgebox-ssh-access.service \
+  "$root_mount/etc/systemd/system/sysinit.target.wants/edgebox-ssh-access.service"
+ln -sf /usr/lib/systemd/system/ssh.service \
+  "$root_mount/etc/systemd/system/multi-user.target.wants/ssh.service"
+
+# edgebox-ssh-access is the only host-key generator. The seal makes the next
+# boot a first boot, which would also start the stock generators, and
+# regenerate_ssh_host_keys deletes keys before it makes new ones. Mask them.
+#
+# systemd-firstboot also runs on that boot and prompts on the console for
+# locale, keymap, and a root password. A headless box has no one to answer.
+# Edgebox sets those itself and root stays locked.
+for unit in regenerate_ssh_host_keys.service sshd-keygen.service systemd-firstboot.service; do
+  rm -f "$root_mount/etc/systemd/system/"*.wants/"$unit"
+  ln -sf /dev/null "$root_mount/etc/systemd/system/$unit"
+done
