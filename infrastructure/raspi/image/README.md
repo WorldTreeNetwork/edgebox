@@ -66,7 +66,7 @@ reinsert the card and copy one OpenSSH public key to the **bootfs**
 partition before powering on. On macOS with the default volume name:
 
 ```sh
-cp ~/.ssh/id_ed25519.pub /Volumes/bootfs/edgebox/owner.pub
+infrastructure/raspi/image/bin/enroll-card /Volumes/bootfs ~/.ssh/id_ed25519.pub
 diskutil eject /Volumes/bootfs
 ```
 

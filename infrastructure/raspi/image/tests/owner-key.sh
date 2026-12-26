@@ -16,3 +16,12 @@ for bad in "" "ssh-ed25519 junk" "command=whoami $valid" "$valid"$'\n'"$valid" "
 done
 grep -Fxq Requires=edgebox-ssh-access.service "$dir/rootfs/common/etc/systemd/system/ssh.service.d/edgebox.conf"
 grep -Fxq Requires=edgebox-ssh-access.service "$dir/rootfs/common/etc/systemd/system/edgebox-first-boot.service"
+enroll=$dir/bin/enroll-card
+mkdir "$tmp/edgebox"
+touch "$tmp/cmdline.txt" "$tmp/edgebox/site.env"
+if "$enroll" "$tmp" "$tmp/key.pub" 2>/dev/null; then exit 1; fi
+touch "$tmp/edgebox/README.txt"
+if "$enroll" "$tmp" "$tmp/key" 2>/dev/null; then exit 1; fi
+"$enroll" "$tmp" "$tmp/key.pub" >/dev/null
+[[ $(<"$tmp/edgebox/owner.pub") == "$valid" ]]
+if "$enroll" "$tmp" "$tmp/key.pub" 2>/dev/null; then exit 1; fi

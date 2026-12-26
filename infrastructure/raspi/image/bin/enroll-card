@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Provision an unbooted public Edgebox image. No elevation or raw disk access.
+set -Eeuo pipefail
+if [[ $# != 2 ]]; then
+  echo 'Usage: enroll-card /path/to/bootfs /path/to/owner.pub' >&2
+  exit 2
+fi
+image_dir=$(cd -- "$(dirname "$0")/.." && pwd)
+dir=$1/edgebox
+[[ -d "$dir" && ! -L "$dir" && -f "$dir/README.txt" &&
+  -f "$dir/site.env" && -f "$1/cmdline.txt" ]] || {
+  echo 'Expected bootfs from an Edgebox image that supports owner enrollment.' >&2
+  exit 1
+}
+[[ -f "$2" ]] || { echo 'Expected a public key file.' >&2; exit 1; }
+key=$("$image_dir/rootfs/common/usr/local/sbin/edgebox-owner-key" < "$2") || {
+  echo 'Expected one valid OpenSSH public key.' >&2
+  exit 1
+}
+out=$dir/owner.pub
+if [[ -e "$out" || -L "$out" ]]; then
+  echo 'Refusing to overwrite owner.pub. Inspect the card first.' >&2
+  exit 1
+fi
+set -o noclobber
+printf '%s\n' "$key" > "$out"
+[[ "$(<"$out")" == "$key" ]]
+ssh-keygen -lf "$out"
+echo 'Key staged. Eject the card safely. Only initial enrollment reads owner.pub.'
