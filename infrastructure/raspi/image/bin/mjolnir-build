@@ -13,7 +13,7 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq ca-certificates curl e2fsprogs fdisk rsync xz-utils
+apt-get install -y -qq openssh-client ca-certificates curl e2fsprogs fdisk rsync xz-utils
 
 config=$IMAGE_DIR/config/site.env
 if [[ ! -f "$config" ]]; then
@@ -31,12 +31,12 @@ if [[ ! -f "$config" ]]; then
   for key in "${keys[@]}"; do
     value=${!key-}
     if [[ "$key" == EDGEBOX_SSH_PUBLIC_KEY && -z "$value" ]]; then
-      value="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEdgeboxTestOnlyNotARealLoginKey edgebox-test"
+      value="boot"
     fi
     [[ -n "$value" ]] || continue
     printf '%s=%s\n' "$key" "$value" >> "$config"
   done
-  printf '[edgebox] no site.env; built from environment with the test-only SSH key\n' >&2
+  printf '[edgebox] no site.env; built from environment with explicit or boot-time SSH enrollment\n' >&2
 fi
 
 exec "$IMAGE_DIR/bin/build-image" --config "$config" "$@"

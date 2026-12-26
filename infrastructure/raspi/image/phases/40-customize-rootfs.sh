@@ -42,7 +42,10 @@ chmod 0600 "$root_mount/etc/edgebox/profiles"
 install -d -m 0755 "$boot_mount/edgebox"
 sed -E '/(PRIVATE_KEY|PASSWORD|TOKEN|SECRET)=/Id' "$CONFIG_FILE" > "$boot_mount/edgebox/site.env"
 chmod 0644 "$boot_mount/edgebox/site.env"
-touch "$boot_mount/ssh"
+if [[ "$EDGEBOX_SSH_PUBLIC_KEY" == boot ]]; then
+  printf '%s\n' 'Before first boot, copy one SSH public key to edgebox/owner.pub.' \
+    'Use a .pub file, never a private key. Do not edit site.env.' > "$boot_mount/edgebox/README.txt"
+fi
 
 ln -sf /etc/systemd/system/edgebox-first-boot.service \
   "$root_mount/etc/systemd/system/multi-user.target.wants/edgebox-first-boot.service"

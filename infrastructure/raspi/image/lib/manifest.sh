@@ -13,6 +13,11 @@ write_manifest() {
     printf 'base_sha256=%s\n' "$BASE_IMAGE_SHA256"
     printf 'base_release=%s\n' "$BASE_IMAGE_RELEASE"
     printf 'architecture=%s\n' "$BASE_IMAGE_ARCH"
+    if [[ "${EDGEBOX_SSH_PUBLIC_KEY:-}" == boot ]]; then
+      printf 'ssh_enrollment=boot\n'
+    else
+      printf 'ssh_enrollment=embedded\n'
+    fi
     printf 'profiles=%s\n' "$EDGEBOX_PROFILES"
     printf 'image=%s\n' "$(basename "$image")"
     printf 'image_sha256=%s\n' "$digest"

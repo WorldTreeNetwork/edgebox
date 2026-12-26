@@ -23,13 +23,13 @@ jobs:
         run: |
           export DEBIAN_FRONTEND=noninteractive
           apt-get update -qq
-          apt-get install -y -qq ca-certificates curl dosfstools e2fsprogs fdisk rsync xz-utils
+          apt-get install -y -qq openssh-client ca-certificates curl dosfstools e2fsprogs fdisk rsync xz-utils
 
       - name: Static checks and partition mount
         run: infrastructure/raspi/image/tests/static.sh
 
       - name: Build image
-        run: infrastructure/raspi/image/bin/mjolnir-build
+        run: infrastructure/raspi/image/bin/build-image --config infrastructure/raspi/image/config/public.env
 
       - name: Publish to the blob door
         env:

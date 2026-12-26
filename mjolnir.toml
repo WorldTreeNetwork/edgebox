@@ -10,8 +10,7 @@ port = 3000
 # workdir. The guest kernel has no MBR parser; the builder mounts partitions
 # by offset. 4096 MiB covers xz and the page cache. The command stays up
 # after success so the target unit's Restart=always does not rebuild.
-# config/site.env, when present, replaces the env table. The SSH key below
-# is the committed test key, not a login key.
+# Public builds enroll a key from the boot partition on first boot.
 [targets.raspi-image]
 base = "ubuntu-24.04"
 memory_mb = 4096
@@ -30,7 +29,7 @@ EDGEBOX_LOCAL_DOMAIN = "local"
 EDGEBOX_PROFILES = "core,apps"
 EDGEBOX_DATA_MOUNT = "/Media"
 EDGEBOX_PXE_MODE = "disabled"
-EDGEBOX_SSH_PUBLIC_KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEdgeboxTestOnlyNotARealLoginKey edgebox-test"
+EDGEBOX_SSH_PUBLIC_KEY = "boot"
 
 # Keep the namespace, authority, signer and origins in trusted job settings.
 # Exactly one image bundle must be present for a named plan.

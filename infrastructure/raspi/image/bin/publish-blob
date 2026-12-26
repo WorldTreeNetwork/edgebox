@@ -13,6 +13,11 @@ die_missing() {
 }
 [[ -f "$IMAGE" && -f "$SHA_FILE" && -f "$MANIFEST" ]] || die_missing
 
+grep -Fxq 'ssh_enrollment=boot' "$MANIFEST" || {
+  echo 'Only images with boot-time owner enrollment may be published.' >&2
+  exit 1
+}
+
 DOOR=${EDGEBOX_BLOB_DOOR:-}
 if [[ -z "$DOOR" && -r /etc/mjolnir/vm.json ]]; then
   DOOR=$(python3 -c 'import json; print(json.load(open("/etc/mjolnir/vm.json")).get("blob_door_url") or "")')

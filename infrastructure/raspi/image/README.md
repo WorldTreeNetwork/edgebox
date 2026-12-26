@@ -9,7 +9,7 @@ emits a compressed image with checksum and provenance manifest.
 
 A real build requires Linux and root, for loop devices and mounts. Install
 `curl`, `ca-certificates`, `xz-utils`, `coreutils`, `fdisk` (for `sfdisk`),
-`e2fsprogs`, and `rsync`. Partition tables are edited with `sfdisk` and mounted by byte
+`e2fsprogs`, `openssh-client`, and `rsync`. Partition tables are edited with `sfdisk` and mounted by byte
 offset, so the host kernel does not need an MBR parser. That is what makes
 the build run in a Mjolnir guest. macOS can run the static checks and
 `--dry-run`, not the image lifecycle.
@@ -18,7 +18,7 @@ the build run in a Mjolnir guest. macOS can run the static checks and
 (Ubuntu 24.04, 4096 MiB, DHCP, `core,apps`). Forgejo runs
 `.forgejo/workflows/raspi-image.yml` on the same kind of guest. A committed
 `config/site.env` is never required: without one, the build uses those
-defaults and a test-only SSH key.
+defaults and boot-time SSH key enrollment.
 
 ## Configure
 
@@ -31,37 +31,55 @@ cp infrastructure/raspi/image/config/site.example.env \
   infrastructure/raspi/image/config/site.env
 ```
 
-`config/site.env` is a local file. Do not commit it. The defaults below are
-what a login image should start from. `mjolnir.toml` repeats the same hostname
-and user for an unattended guest build, but its SSH key is a committed test
-key with no private half. The image Forgejo publishes is built that way, so it
-is not a login image. A machine you will SSH into needs your own public key in
-the site file.
+`config/site.env` is a local file. Do not commit it. For a public build, use
+`--config infrastructure/raspi/image/config/public.env`. For a dedicated
+private image, set one SSH public key in the ignored site file. Only images
+whose manifest declares boot enrollment can use the public publisher.
 
-| Variable | Default | What it sets |
-|---|---|---|
-| `EDGEBOX_HOSTNAME` | `edgebox` | Written into `/etc/hostname` and `/etc/hosts` while the image is built, so the first DHCP lease already uses it. First boot also tells NetworkManager to send this name. |
-| `EDGEBOX_USER` | `edgebox` | Account created on first boot, in group `sudo`, with passwordless sudo. SSH only. |
-| `EDGEBOX_SSH_PUBLIC_KEY` | empty, and the build fails closed | One OpenSSH public-key line, written to that user's `authorized_keys`. `REPLACE_ME` is rejected. |
-| `EDGEBOX_TIMEZONE` | `Etc/UTC` | `/etc/localtime`. The example file uses `America/Los_Angeles`. |
-| `EDGEBOX_LOCALE` | `en_US.UTF-8` | Generated and set as `LANG`. |
-| `EDGEBOX_KEYMAP` | `us` | Recorded for the console keymap. |
-| `EDGEBOX_LAN_INTERFACE` | `eth0` | Interface NetworkManager must already have a connection for. |
-| `EDGEBOX_NETWORK_MODE` | `dhcp` | `dhcp` or `static`. A router reservation is the stable-address setup. |
-| `EDGEBOX_LAN_ADDRESS` | empty | Required for `static`, with prefix, such as `192.168.0.90/24`. |
-| `EDGEBOX_LAN_GATEWAY` | empty | Required for `static`. |
-| `EDGEBOX_LAN_DNS` | empty | Required for `static`. |
-| `EDGEBOX_LOCAL_DOMAIN` | `local` | Local domain passed through to the provisioner. |
-| `EDGEBOX_PROFILES` | `core,apps` | Comma-separated. `core` and `apps` are usable. `pxe` stays gated until a pinned iPXE binary is added. |
-| `EDGEBOX_DATA_MOUNT` | `/Media` | Mount point for an existing data filesystem. The provisioner never formats disks. |
-| `EDGEBOX_DATA_UUID` | empty | Optional UUID of that filesystem. |
-| `EDGEBOX_PXE_MODE` | `disabled` | `disabled`, `tftp-only`, `proxy`, or `authoritative`. |
-| `EDGEBOX_PXE_DHCP_START`, `EDGEBOX_PXE_DHCP_END`, `EDGEBOX_PXE_NETMASK`, `EDGEBOX_PXE_GATEWAY`, `EDGEBOX_PXE_DNS` | empty | Required together when `EDGEBOX_PXE_MODE=authoritative`. |
-| `EDGEBOX_ACKNOWLEDGE_DHCP_SERVER` | unset | Must be `true` before an authoritative DHCP server is baked in. |
+| Variable                                                                                                          | Default       | What it sets                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `EDGEBOX_HOSTNAME`                                                                                                | `edgebox`     | Written into `/etc/hostname` and `/etc/hosts` while the image is built, so the first DHCP lease already uses it. First boot also tells NetworkManager to send this name. |
+| `EDGEBOX_USER`                                                                                                    | `edgebox`     | Account created on first boot, in group `sudo`, with passwordless sudo. SSH only.                                                                                        |
+| `EDGEBOX_SSH_PUBLIC_KEY`                                                                                          | `boot`        | Accept one owner key from bootfs on initial enrollment, or set an explicit OpenSSH public key for a private build.                                                       |
+| `EDGEBOX_TIMEZONE`                                                                                                | `Etc/UTC`     | `/etc/localtime`. The example file uses `America/Los_Angeles`.                                                                                                           |
+| `EDGEBOX_LOCALE`                                                                                                  | `en_US.UTF-8` | Generated and set as `LANG`.                                                                                                                                             |
+| `EDGEBOX_KEYMAP`                                                                                                  | `us`          | Recorded for the console keymap.                                                                                                                                         |
+| `EDGEBOX_LAN_INTERFACE`                                                                                           | `eth0`        | Interface NetworkManager must already have a connection for.                                                                                                             |
+| `EDGEBOX_NETWORK_MODE`                                                                                            | `dhcp`        | `dhcp` or `static`. A router reservation is the stable-address setup.                                                                                                    |
+| `EDGEBOX_LAN_ADDRESS`                                                                                             | empty         | Required for `static`, with prefix, such as `192.168.0.90/24`.                                                                                                           |
+| `EDGEBOX_LAN_GATEWAY`                                                                                             | empty         | Required for `static`.                                                                                                                                                   |
+| `EDGEBOX_LAN_DNS`                                                                                                 | empty         | Required for `static`.                                                                                                                                                   |
+| `EDGEBOX_LOCAL_DOMAIN`                                                                                            | `local`       | Local domain passed through to the provisioner.                                                                                                                          |
+| `EDGEBOX_PROFILES`                                                                                                | `core,apps`   | Comma-separated. `core` and `apps` are usable. `pxe` stays gated until a pinned iPXE binary is added.                                                                    |
+| `EDGEBOX_DATA_MOUNT`                                                                                              | `/Media`      | Mount point for an existing data filesystem. The provisioner never formats disks.                                                                                        |
+| `EDGEBOX_DATA_UUID`                                                                                               | empty         | Optional UUID of that filesystem.                                                                                                                                        |
+| `EDGEBOX_PXE_MODE`                                                                                                | `disabled`    | `disabled`, `tftp-only`, `proxy`, or `authoritative`.                                                                                                                    |
+| `EDGEBOX_PXE_DHCP_START`, `EDGEBOX_PXE_DHCP_END`, `EDGEBOX_PXE_NETMASK`, `EDGEBOX_PXE_GATEWAY`, `EDGEBOX_PXE_DNS` | empty         | Required together when `EDGEBOX_PXE_MODE=authoritative`.                                                                                                                 |
+| `EDGEBOX_ACKNOWLEDGE_DHCP_SERVER`                                                                                 | unset         | Must be `true` before an authoritative DHCP server is baked in.                                                                                                          |
 
-`EDGEBOX_SSH_PUBLIC_KEY` holds one line. To install a second key, add it in
-`identity.sh` or replace this value before building. Password login and root
-SSH are turned off on first boot.
+## Enroll a public image
+
+Check that the matching manifest says `ssh_enrollment=boot`. Earlier
+images cannot use this procedure. Verify the checksum before flashing.
+Use Raspberry Pi Imager with OS customization skipped. After flashing,
+reinsert the card and copy one OpenSSH public key to the **bootfs**
+partition before powering on. On macOS with the default volume name:
+
+```sh
+cp ~/.ssh/id_ed25519.pub /Volumes/bootfs/edgebox/owner.pub
+diskutil eject /Volumes/bootfs
+```
+
+Use the public `.pub` file only. Anyone who controls this file before
+enrollment can obtain passwordless sudo. Keep the card in your custody.
+The enrollment file accepts one key without options. A missing or invalid
+key blocks SSH and provisioning. Power down, correct the file and reboot.
+The boot partition's `site.env` is an inspection copy only.
+
+After enrollment, replacing `owner.pub` has no effect. Manage
+`~/.ssh/authorized_keys` over SSH and test a second session before removing
+your original key. Keep a backup. Reflash if locked out. Never share an
+already-booted card as a public image.
 
 ## Build
 
@@ -87,10 +105,8 @@ Check `lsblk` and use the USB microSD, not an internal disk. The image root
 partition is a few gigabytes. The base image's `resize` flag in `cmdline.txt`
 grows it to the card on first boot.
 
-When `config/site.env` is absent, `bin/mjolnir-build` writes a temporary site
-file from the environment. An empty `EDGEBOX_SSH_PUBLIC_KEY` is filled with
-the test key. That is the Forgejo path. Pass a real site file for a login
-image.
+The CI workflow selects `config/public.env` explicitly. A private
+build uses your configured key and ignores any boot partition key.
 
 Forgejo publishes that image through the blob door. The bytes are
 addressed by Blake3. The download host only streams the hashes named
@@ -155,3 +171,30 @@ The package phase writes a basename in the checksum file. After moving all
 three files together, verify the downloaded image from their new directory
 using `sha256sum --check IMAGE.img.xz.sha256` with the actual filename.
 The production workflow still uses the legacy publisher during qualification.
+
+## Pi 5 first-boot acceptance
+
+1. Use wired Ethernet on a trusted LAN with DHCP and internet. Leave the
+   data SSD disconnected for the initial SD-only check unless a data UUID
+   was explicitly configured.
+2. Find the DHCP lease for `edgebox`. Connect as `edgebox`, not the user
+   from an older Pi. Verify the new host fingerprint at the console where
+   available. Do not blindly remove an existing known-host entry.
+3. Check the following after network provisioning finishes:
+
+   ```sh
+   ssh edgebox@edgebox.local
+   sudo journalctl -b -u edgebox-ssh-access -u edgebox-first-boot
+   sudo cat /var/lib/edgebox/install-report.txt
+   sudo test -f /var/lib/edgebox/first-boot.complete
+   lsblk -f
+   sudo docker ps
+   ```
+
+4. Reboot and verify the same host key and login, the expanded root
+   partition and the expected application containers. Confirm the SSD is
+   mounted with `findmnt --mountpoint /Media` before writing persistent
+   data there. The default empty UUID does not mount or format anything.
+5. Keep bootstrap services on the trusted LAN. Set up HTTPS and disable
+   open registrations before storing real data. The Edgebox web app and
+   storage pilot have separate deployment steps.

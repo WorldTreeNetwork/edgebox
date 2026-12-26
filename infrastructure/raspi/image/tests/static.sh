@@ -7,7 +7,7 @@ PROJECT_ROOT=$(cd -- "$IMAGE_DIR/../../.." && pwd)
 
 SCRIPT_FILES=()
 while IFS= read -r line; do SCRIPT_FILES+=("$line"); done < <(
-  find "$IMAGE_DIR" -type f \( -name '*.sh' -o -path '*/bin/*' -o -name 'edgebox-first-boot' -o -name 'edgebox-ssh-access' \) -print | sort
+  find "$IMAGE_DIR" -type f \( -name '*.sh' -o -path '*/bin/*' -o -name 'edgebox-*' ! -name '*.service' \) -print | sort
 )
 for script in "${SCRIPT_FILES[@]}"; do
   bash -n "$script"
@@ -62,6 +62,7 @@ if "$IMAGE_DIR/bin/build-image" --config "$unsafe_config" --dry-run >/dev/null 2
 fi
 
 "$IMAGE_DIR/tests/portable-package.sh"
+"$IMAGE_DIR/tests/owner-key.sh"
 
 printf 'static image-builder tests passed\n'
 

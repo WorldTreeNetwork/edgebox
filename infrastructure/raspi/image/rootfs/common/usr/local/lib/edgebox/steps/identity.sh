@@ -5,7 +5,6 @@ source /usr/local/lib/edgebox/common.sh
 hostnamectl set-hostname "$EDGEBOX_HOSTNAME"
 ln -snf "/usr/share/zoneinfo/$EDGEBOX_TIMEZONE" /etc/localtime
 printf '%s\n' "$EDGEBOX_TIMEZONE" > /etc/timezone
-/usr/local/sbin/edgebox-ssh-access
 systemctl reset-failed ssh.service || true
 systemctl enable ssh
 systemctl restart ssh

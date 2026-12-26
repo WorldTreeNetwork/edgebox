@@ -44,7 +44,10 @@ validate_config() {
       ;;
     *) die "invalid EDGEBOX_PXE_MODE" ;;
   esac
-  [[ -n "${EDGEBOX_SSH_PUBLIC_KEY:-}" && "$EDGEBOX_SSH_PUBLIC_KEY" != *REPLACE_ME* ]] || die "a real EDGEBOX_SSH_PUBLIC_KEY is required"
+  if [[ "$EDGEBOX_SSH_PUBLIC_KEY" != boot ]]; then
+    printf '%s\n' "$EDGEBOX_SSH_PUBLIC_KEY" | "$IMAGE_DIR/rootfs/common/usr/local/sbin/edgebox-owner-key" >/dev/null ||
+      die "expected boot or one valid SSH public key"
+  fi
 }
 
 profile_enabled() {
