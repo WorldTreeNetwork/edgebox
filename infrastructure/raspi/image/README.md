@@ -198,3 +198,25 @@ The production workflow still uses the legacy publisher during qualification.
 5. Keep bootstrap services on the trusted LAN. Set up HTTPS and disable
    open registrations before storing real data. The Edgebox web app and
    storage pilot have separate deployment steps.
+
+## Image readiness record, 2026-12-25
+
+The public candidate from `9e4363c` uses the pinned September 15 ARM64
+Lite base with DHCP, `core,apps`, and boot-time enrollment. Its raw disk
+was customized and sealed in an Ubuntu Mjolnir VM. Compression and final
+validation ran on macOS. The raw SHA-256 in the VM and after unpacking
+the local artifact matched. Use the manifest and checksum shipped beside
+each build. Rebuilding the same code can produce different bytes.
+
+The Linux checks covered offset mounting and growth, enrollment with missing,
+malformed and valid keys, a real SSH login inside an isolated test root,
+and refusal of a second key substituted after enrollment. These checks used
+a disposable Linux account and keys. The mounted Pi filesystem contained
+no enrolled key or SSH host keys. The build disables the interactive Pi
+user wizard and cloud-init to keep enrollment under Edgebox control.
+
+The Ubuntu host's systemd verifier reported differences in the base OS
+timesync and run-lock units and missing SSH manual pages. Verify actual
+boot ordering, DHCP, root expansion, the application stack and reboot on
+a Pi before promoting this candidate. Older downloads without the
+`ssh_enrollment=boot` manifest field are unsuitable for this procedure.

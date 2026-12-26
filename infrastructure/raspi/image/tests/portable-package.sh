@@ -9,6 +9,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 export WORK_DIR="$scratch/work" OUTPUT_DIR="$scratch/on builder"
 export BASE_IMAGE_RELEASE=fixture BASE_IMAGE_ARCH=arm64 BASE_IMAGE_URL=https://example.invalid/base
 export BASE_IMAGE_SHA256=fixture EDGEBOX_PROFILES=core
+export EDGEBOX_SSH_PUBLIC_KEY=embedded-fixture
 mkdir -p "$WORK_DIR" "$OUTPUT_DIR" "$scratch/received"
 printf 'portable test image\n' > "$WORK_DIR/source.img"
 printf '%s\n' "$WORK_DIR/source.img" > "$WORK_DIR/work-image.path"
