@@ -62,7 +62,12 @@ ln -sf /usr/lib/systemd/system/ssh.service \
 # systemd-firstboot also runs on that boot and prompts on the console for
 # locale, keymap, and a root password. A headless box has no one to answer.
 # Edgebox sets those itself and root stays locked.
-for unit in regenerate_ssh_host_keys.service sshd-keygen.service systemd-firstboot.service; do
+# The pinned Lite base also offers an interactive account wizard and
+# cloud-init bootfs provisioning. Neither may compete with owner.pub.
+install -d -m 0755 "$root_mount/etc/cloud"
+touch "$root_mount/etc/cloud/cloud-init.disabled"
+rm -f "$root_mount/etc/ssh/sshd_config.d/rename_user.conf"
+for unit in regenerate_ssh_host_keys.service sshd-keygen.service systemd-firstboot.service userconfig.service sshswitch.service; do
   rm -f "$root_mount/etc/systemd/system/"*.wants/"$unit"
   ln -sf /dev/null "$root_mount/etc/systemd/system/$unit"
 done

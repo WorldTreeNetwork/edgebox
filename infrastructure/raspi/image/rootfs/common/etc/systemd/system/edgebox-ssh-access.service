@@ -2,6 +2,7 @@
 Description=Edgebox SSH login and host keys
 DefaultDependencies=no
 After=local-fs.target systemd-sysusers.service
+RequiresMountsFor=/boot/firmware
 Before=ssh.service sshswitch.service
 ConditionPathExists=/etc/ssh/sshd_config
 Conflicts=shutdown.target

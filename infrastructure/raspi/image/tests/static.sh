@@ -25,7 +25,7 @@ grep -q '^BASE_IMAGE_URL=https://downloads.raspberrypi.com/' "$IMAGE_DIR/config/
 grep -Eq '^BASE_IMAGE_SHA256=[0-9a-f]{64}$' "$IMAGE_DIR/config/base-image.lock"
 grep -q 'ConditionPathExists=!/var/lib/edgebox/first-boot.complete' \
   "$IMAGE_DIR/rootfs/common/etc/systemd/system/edgebox-first-boot.service"
-for unit in regenerate_ssh_host_keys.service sshd-keygen.service systemd-firstboot.service; do
+for unit in regenerate_ssh_host_keys.service sshd-keygen.service systemd-firstboot.service userconfig.service sshswitch.service; do
   grep -q "$unit" "$IMAGE_DIR/phases/40-customize-rootfs.sh"
 done
 grep -q '/dev/null' "$IMAGE_DIR/phases/40-customize-rootfs.sh"
